@@ -12,12 +12,31 @@ class TestReseau(unittest.TestCase):
         self.fail()
 
     def test_ajout_noeud(self):
-        # TODO
-        self.fail()
+        r = Reseau()
+
+        r.ajouter_noeud(1, (0, 0))
+        self.assertIn(1, r.noeuds)
+        self.assertEqual(r.noeuds[1], (0, 0))
+
+        r.ajouter_noeud(-1, (2, 2))
+        self.assertNotIn(-1, r.noeuds)
 
     def test_ajout_arc(self):
-        # TODO
-        self.fail()
+        r = Reseau()
+        r.ajouter_noeud(1, (0, 0))
+        r.ajouter_noeud(2, (0, 1))
+        r.ajouter_noeud(3, (1, 1))
+
+        r.ajouter_arc(1, 2)
+        self.assertIn((1, 2), r.arcs)
+        self.assertEqual(len(r.arcs), 1)
+
+        r.ajouter_arc(1, 2)
+        self.assertEqual(len(r.arcs), 1)
+     
+        r.ajouter_arc(1, 99)
+        self.assertNotIn((1, 99), r.arcs)
+        self.assertEqual(len(r.arcs), 1)
 
     def test_validation_correcte(self):
         r = Reseau()

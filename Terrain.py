@@ -62,7 +62,6 @@ class Terrain:
     def get_entree(self) -> tuple[int, int]: 
         return self.entree
         
-
     def afficher(self):
         for l in self.cases:
             for c in l:
