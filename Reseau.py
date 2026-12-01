@@ -34,8 +34,26 @@ class Reseau:
         self.strat = strat
 
     def valider_reseau(self) -> bool:
-        # TODO
-        return False
+        if not self.noeuds or self.noeud_entree not in self.noeuds:
+            return False
+
+        voisins = {cle: [] for cle in self.noeuds}
+        for n1, n2 in self.arcs:
+            if n1 in voisins and n2 in voisins:
+                voisins[n1].append(n2)
+                voisins[n2].append(n1)
+
+        visites = {self.noeud_entree}
+        file = [self.noeud_entree]
+
+        while file:
+            courant = file.pop(0)
+            for voisin in voisins[courant]:
+                if voisin not in visites:
+                    visites.add(voisin)
+                    file.append(voisin)
+
+        return len(visites) == len(self.noeuds)
 
     def valider_distribution(self, t: Terrain) -> bool:
         # TODO
