@@ -9,8 +9,15 @@ from Terrain import Terrain, Case
 class TestTerrain(unittest.TestCase):
 
     def test_chargement(self):
-        # TODO
-        self.fail()
+        t = Terrain()
+        chemin_terrain = Path(__file__).parent.parent / "terrains" / "t1.txt"
+        t.charger(str(chemin_terrain))
+
+        self.assertGreater(t.hauteur, 0)
+        self.assertGreater(t.largeur, 0)
+        self.assertEqual(len(t.cases), t.hauteur)
+        self.assertTrue(all(len(ligne) == t.largeur for ligne in t.cases))
+        self.assertGreater(len(t.get_clients()), 0)
 
     def test_get_entree(self):
         t = Terrain()
