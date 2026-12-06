@@ -7,8 +7,96 @@ class StrategieReseau:
 
 class StrategieReseauManuelle(StrategieReseau):
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
-        # TODO
-        return -1, {}, []
+        noeuds: dict[int, tuple[int, int]] = {}
+        arcs: list[tuple[int, int]] = []
+        noeud_entree = -1
+        prochain_id = 0
+
+        print("Configuration manuelle du reseau")
+        t.afficher()
+
+        while True:
+            print(f"\nNoeud dentree actuel : {noeud_entree}")
+            print("Noeuds existants :", noeuds)
+            print("Arcs existants :", arcs)
+            print("1 - Ajouter un noeud (ligne, colonne)")
+            print("2 - Ajouter un arc entre deux noeuds")
+            print("3 - Definir le noeud d'entree")
+            print("4 - Afficher le terrain")
+            print("0 - Valider et quitter la saisie manuelle")
+
+            choix = input("choix : ").strip()
+
+            if choix == "1":
+                try:
+                    ligne = int(input("ligne : ").strip())
+                    col = int(input("colonne : ").strip())
+                except ValueError:
+                    print("erreur: entrez deux entiers!")
+                    continue
+
+                if not (0 <= ligne < t.hauteur and 0 <= col < t.largeur):
+                    print("erreur: coordonnees hors du terrain.")
+                    continue
+
+                if (ligne, col) in noeuds.values():
+                    print("erreur: un noeud existe deja a cette position.")
+                    continue
+
+                noeuds[prochain_id] = (ligne, col)
+                print(f"noeud {prochain_id} ajoute en {(ligne, col)}.")
+
+                if noeud_entree == -1 and t.cases[ligne][col] == Case.ENTREE:
+                    noeud_entree = prochain_id
+                    print(f"noeud {prochain_id} automatiquement defini comme entree.")
+
+                prochain_id += 1
+
+            elif choix == "2":
+                if len(noeuds) < 2:
+                    print("il faut au moins 2 noeuds pour creer un arc..")
+                    continue
+                try:
+                    n1 = int(input("ID du premier noeud: ").strip())
+                    n2 = int(input("ID du second noeud: ").strip())
+                except ValueError:
+                    print("erreur : entrez des ID entiers.")
+                    continue
+
+                if n1 not in noeuds or n2 not in noeuds or n1 == n2:
+                    print("erreur : ID invalides ou identiques.")
+                    continue
+
+                a, b = (n1, n2) if n1 < n2 else (n2, n1)
+                if (a, b) in arcs:
+                    print("Cet arc existe deja.")
+                else:
+                    arcs.append((a, b))
+                    print(f"Arc {(a, b)} ajoute.")
+
+            elif choix == "3":
+                try:
+                    nid = int(input("ID du noeud d'entree: ").strip())
+                except ValueError:
+                    print("Erreur: entrez un entier.")
+                    continue
+
+                if nid in noeuds:
+                    noeud_entree = nid
+                    print(f"Noeud d'entree defini sur {nid}.")
+                else:
+                    print("erreur : cet ID de noeud n'existe pas.")
+
+            elif choix == "4":
+                t.afficher()
+
+            elif choix == "0":
+                break
+
+            else:
+                print("Choix INVALIDE.")
+        
+        return noeud_entree, noeuds, arcs
 
 class StrategieReseauAuto(StrategieReseau):
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
