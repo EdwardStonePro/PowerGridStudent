@@ -3,5 +3,5 @@
 version = 4
 
 [[package]]
-name = "dimai"
+name = "powergrid"
 version = "0.1.0"
