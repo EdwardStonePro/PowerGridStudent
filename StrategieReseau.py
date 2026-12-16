@@ -1,3 +1,5 @@
+import subprocess
+from pathlib import Path
 
 from Terrain import Terrain, Case, voisins
 
@@ -101,7 +103,7 @@ class StrategieReseauManuelle(StrategieReseau):
         
         return noeud_entree, noeuds, arcs
 
-class StrategieReseauAuto(StrategieReseau):
+class StrategieReseauSimple(StrategieReseau):
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
         entree = None
         for i, ligne in enumerate(t.cases):
@@ -155,3 +157,32 @@ class StrategieReseauAuto(StrategieReseau):
                 c_courant = c
 
         return noeud_entree, noeuds, sorted(arcs_set)
+
+
+class StrategieReseauAuto(StrategieReseau):
+    def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
+        symbols = {Case.ENTREE: "E", Case.CLIENT: "C", Case.VIDE: "~", Case.OBSTACLE: " "}
+        rows = ["".join(symbols[c] for c in row) for row in t.cases]
+        if not rows:
+            return -1, {}, []
+        width = len(rows[0])
+        if any(len(row) != width for row in rows):
+            return -1, {}, []
+        if sum(row.count("E") for row in rows) != 1:
+            return -1, {}, []
+
+        manifest = Path(__file__).resolve().with_name("Cargo.toml")
+        result = subprocess.run(
+            ["cargo", "run", "--quiet", "--locked", "--manifest-path", str(manifest)],
+            input="\n".join(rows), text=True, stdout=subprocess.PIPE, check=True,
+        )
+        lines = result.stdout.splitlines()
+        source = int(lines[0])
+        nodes = {source: divmod(source, width)}
+        edges = []
+        for line in lines[1:]:
+            a, b = map(int, line.split())
+            nodes[a] = divmod(a, width)
+            nodes[b] = divmod(b, width)
+            edges.append((min(a, b), max(a, b)))
+        return source, nodes, sorted(edges)
