@@ -1,5 +1,5 @@
 
-from Terrain import Terrain, Case
+from Terrain import Terrain, Case, voisins
 
 class StrategieReseau:
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
@@ -67,6 +67,9 @@ class StrategieReseauManuelle(StrategieReseau):
                     print("erreur : ID invalides ou identiques.")
                     continue
 
+                if not voisins(noeuds[n1], noeuds[n2]):
+                    print("Les noeuds doivent être voisins.")
+                    continue
                 a, b = (n1, n2) if n1 < n2 else (n2, n1)
                 if (a, b) in arcs:
                     print("Cet arc existe deja.")
@@ -81,11 +84,11 @@ class StrategieReseauManuelle(StrategieReseau):
                     print("Erreur: entrez un entier.")
                     continue
 
-                if nid in noeuds:
+                if nid in noeuds and t[noeuds[nid][0]][noeuds[nid][1]] == Case.ENTREE:
                     noeud_entree = nid
                     print(f"Noeud d'entree defini sur {nid}.")
                 else:
-                    print("erreur : cet ID de noeud n'existe pas.")
+                    print("erreur : choisissez le noeud sur E.")
 
             elif choix == "4":
                 t.afficher()
@@ -152,4 +155,3 @@ class StrategieReseauAuto(StrategieReseau):
                 c_courant = c
 
         return noeud_entree, noeuds, sorted(arcs_set)
-
