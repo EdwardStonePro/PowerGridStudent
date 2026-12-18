@@ -1,6 +1,31 @@
 
 # PowerGrid : Gestion de projet informatique (M1 EEEA - ISTIC)
 
+## Run PowerGrid locally
+
+Use Python 3.10+ with venv, Rust 1.85+ with Cargo (edition 2024) and a C linker such as GCC.
+Install these on the Jenkins agent as well if using the original setup instructions below.
+From the repository root, run
+
+```bash
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python PowerGrid.py terrains/t2.txt --strategy compare
+cargo test --locked
+venv/bin/python -m xmlrunner -o test-reports/
+```
+
+With no arguments, the demo loads t1, runs automatic routing and starts manual input.
+Use `--strategy auto` for one Dijkstra search, `simple` for the original row-first strategy, or `manual` for interactive input.
+The Python strategy runs Cargo on the local crate, which has no external Rust dependencies.
+The network uses (row, column) coordinates. The original `get_entree()` accessor returns (column, row).
+On the overlay, `+` marks a line node and `T` marks a crossing through an obstacle.
+
+Build the Jenkins image with `docker build -t powergrid-jenkins:local docker`.
+The image includes both toolchains and the pipeline plugins.
+Use the repository's `Jenkinsfile` for a Pipeline job on an agent with these tools.
+The Rust stage runs Cargo tests and the Python stage publishes JUnit XML from `test-reports/`.
+
 ## Introduction
 
 Au cours du module de développement logiciel du parcours M1-EEEA, vous avez acquis des compétences en programmation, ainsi que des connaissances des outils de gestion de projet informatique. À travers ce projet, il s'agit de mettre à profit ces compétences en menant à bien un projet de développement informatique en équipe. Vous devrez ainsi concevoir et mettre en place un système d'optimisation d'un réseau de distribution électrique. Vous produirez à la fois la documentation descriptive du projet, ainsi que le code Python qui en découle. Vous écrirez également les tests unitaires des sous-parties du projet, et mettrez en place un serveur d'intégration continue pour automatiser les tests.
