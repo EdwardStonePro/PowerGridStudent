@@ -9,6 +9,11 @@ pipeline {
                 sh './venv/bin/python -m pip install -r requirements.txt'
             }
         }
+        stage('Rust') {
+            steps {
+                sh 'cargo test --locked'
+            }
+        }
         stage('Test') {
             steps {
                 sh 'rm -rf test-reports/'

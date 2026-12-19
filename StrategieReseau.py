@@ -1,5 +1,7 @@
+import subprocess
+from pathlib import Path
 
-from Terrain import Terrain, Case
+from Terrain import Terrain, Case, voisins
 
 class StrategieReseau:
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
@@ -67,6 +69,9 @@ class StrategieReseauManuelle(StrategieReseau):
                     print("erreur : ID invalides ou identiques.")
                     continue
 
+                if not voisins(noeuds[n1], noeuds[n2]):
+                    print("Les noeuds doivent être voisins.")
+                    continue
                 a, b = (n1, n2) if n1 < n2 else (n2, n1)
                 if (a, b) in arcs:
                     print("Cet arc existe deja.")
@@ -81,11 +86,11 @@ class StrategieReseauManuelle(StrategieReseau):
                     print("Erreur: entrez un entier.")
                     continue
 
-                if nid in noeuds:
+                if nid in noeuds and t[noeuds[nid][0]][noeuds[nid][1]] == Case.ENTREE:
                     noeud_entree = nid
                     print(f"Noeud d'entree defini sur {nid}.")
                 else:
-                    print("erreur : cet ID de noeud n'existe pas.")
+                    print("erreur : choisissez le noeud sur E.")
 
             elif choix == "4":
                 t.afficher()
@@ -98,7 +103,7 @@ class StrategieReseauManuelle(StrategieReseau):
         
         return noeud_entree, noeuds, arcs
 
-class StrategieReseauAuto(StrategieReseau):
+class StrategieReseauSimple(StrategieReseau):
     def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
         entree = None
         for i, ligne in enumerate(t.cases):
@@ -153,3 +158,31 @@ class StrategieReseauAuto(StrategieReseau):
 
         return noeud_entree, noeuds, sorted(arcs_set)
 
+
+class StrategieReseauAuto(StrategieReseau):
+    def configurer(self, t: Terrain) -> tuple[int, dict[int, tuple[int, int]], list[tuple[int, int]]]:
+        symbols = {Case.ENTREE: "E", Case.CLIENT: "C", Case.VIDE: "~", Case.OBSTACLE: " "}
+        rows = ["".join(symbols[c] for c in row) for row in t.cases]
+        if not rows:
+            return -1, {}, []
+        width = len(rows[0])
+        if any(len(row) != width for row in rows):
+            return -1, {}, []
+        if sum(row.count("E") for row in rows) != 1:
+            return -1, {}, []
+
+        manifest = Path(__file__).resolve().with_name("Cargo.toml")
+        result = subprocess.run(
+            ["cargo", "run", "--quiet", "--locked", "--manifest-path", str(manifest)],
+            input="\n".join(rows), text=True, stdout=subprocess.PIPE, check=True,
+        )
+        lines = result.stdout.splitlines()
+        source = int(lines[0])
+        nodes = {source: divmod(source, width)}
+        edges = []
+        for line in lines[1:]:
+            a, b = map(int, line.split())
+            nodes[a] = divmod(a, width)
+            nodes[b] = divmod(b, width)
+            edges.append((min(a, b), max(a, b)))
+        return source, nodes, sorted(edges)

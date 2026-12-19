@@ -1,5 +1,5 @@
 
-from Terrain import Terrain, Case
+from Terrain import Terrain, Case, voisins
 from StrategieReseau import StrategieReseau, StrategieReseauAuto
 
 class Reseau:
@@ -17,18 +17,17 @@ class Reseau:
             self.noeud_entree = -1
 
     def ajouter_noeud(self, n: int, coords: tuple[int, int]):
-        if n >= 0:
+        if type(n) is not int or n < 0:
+            return
+        if n not in self.noeuds and coords not in self.noeuds.values():
             self.noeuds[n] = coords
 
     def ajouter_arc(self, n1: int, n2: int) -> None:
-        if n1 > n2:
-            tmp = n2
-            n2 = n1
-            n1 = tmp
-        if n1 not in self.noeuds.keys() or n2 not in self.noeuds.keys():
+        if n1 not in self.noeuds or n2 not in self.noeuds:
             return
-        if (n1, n2) not in self.arcs:
-            self.arcs.append((n1, n2))
+        arc = min(n1, n2), max(n1, n2)
+        if voisins(self.noeuds[n1], self.noeuds[n2]) and arc not in self.arcs:
+            self.arcs.append(arc)
 
     def set_strategie(self, strat: StrategieReseau):
         self.strat = strat
@@ -37,18 +36,23 @@ class Reseau:
         if not self.noeuds or self.noeud_entree not in self.noeuds:
             return False
 
-        voisins = {cle: [] for cle in self.noeuds}
+        if len(set(self.noeuds.values())) != len(self.noeuds):
+            return False
+        adj = {cle: set() for cle in self.noeuds}
         for n1, n2 in self.arcs:
-            if n1 in voisins and n2 in voisins:
-                voisins[n1].append(n2)
-                voisins[n2].append(n1)
+            if n1 not in adj or n2 not in adj or n2 in adj[n1]:
+                return False
+            if not voisins(self.noeuds[n1], self.noeuds[n2]):
+                return False
+            adj[n1].add(n2)
+            adj[n2].add(n1)
 
         visites = {self.noeud_entree}
         file = [self.noeud_entree]
 
         while file:
-            courant = file.pop(0)
-            for voisin in voisins[courant]:
+            courant = file.pop()
+            for voisin in adj[courant]:
                 if voisin not in visites:
                     visites.add(voisin)
                     file.append(voisin)
@@ -60,11 +64,12 @@ class Reseau:
             return False
 
         coords_noeuds = set(self.noeuds.values())
-        for client in t.get_clients():
-            if client not in coords_noeuds:
+        for i, j in coords_noeuds:
+            if not (0 <= i < len(t.cases) and 0 <= j < len(t[i])):
                 return False
-
-        return True
+        entries = [(i, j) for i, row in enumerate(t.cases)
+                   for j, cell in enumerate(row) if cell == Case.ENTREE]
+        return entries == [self.noeuds[self.noeud_entree]] and coords_noeuds.issuperset(t.get_clients())
 
     def configurer(self, t: Terrain):
         self.noeud_entree, self.noeuds, self.arcs  = self.strat.configurer(t)
@@ -79,40 +84,22 @@ class Reseau:
             print(f"  - {arc}")
 
     def afficher_avec_terrain(self, t: Terrain) -> None:
-        for ligne, l in enumerate(t.cases):
-            for colonne, c in enumerate(l):
-                if (ligne, colonne) not in self.noeuds.values():
-                    if c == Case.OBSTACLE:
-                        print("X", end="")
-                    if c == Case.CLIENT:
-                        print("C", end="")
-                    if c == Case.VIDE:
-                        print("~", end="")
-                    if c == Case.ENTREE:
-                        print("E", end="")
-                    else:
-                        print(" ", end="")
-                else:
-                    if c == Case.OBSTACLE:
-                        print("T", end="")
-                    if c == Case.CLIENT:
-                        print("C", end="")
-                    if c == Case.VIDE:
-                        print("+", end="")
-                    if c == Case.ENTREE:
-                        print("E", end="")
-                    else:
-                        print(" ", end="")
-            print()
+        symbols = {Case.OBSTACLE: "X", Case.VIDE: "~", Case.CLIENT: "C", Case.ENTREE: "E"}
+        positions = set(self.noeuds.values())
+        for i, row in enumerate(t.cases):
+            line = []
+            for j, cell in enumerate(row):
+                symbol = symbols[cell]
+                if (i, j) in positions:
+                    if cell == Case.OBSTACLE:
+                        symbol = "T"
+                    elif cell == Case.VIDE:
+                        symbol = "+"
+                line.append(symbol)
+            print("".join(line))
 
     def calculer_cout(self, t: Terrain) -> float:
-        cout = 0
-        for _ in self.arcs:
-            cout += 1.5
-        for n in self.noeuds.values():
-            if t[n[0]][n[1]] == Case.OBSTACLE:
-                cout += 2
-            else:
-                cout += 1
+        cout = 1.5 * len(self.arcs)
+        for i, j in self.noeuds.values():
+            cout += 2 if t[i][j] == Case.OBSTACLE else 1
         return cout
-

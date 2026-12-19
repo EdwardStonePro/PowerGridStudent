@@ -12,15 +12,16 @@ class Terrain:
         self.largeur = 0
         self.hauteur = 0
         self.cases = []
-        self.entree = (0,0)
+        self.entree = (-1, -1)
 
     def charger(self, fichier):
         self.cases.clear()
+        self.entree = (-1, -1)
         with open(fichier, "r") as f:
             ligne_max = 0
             y = 0
             for ligne in f:
-                ligne = list(ligne)[:-1]
+                ligne = ligne.rstrip("\n")
                 ligne_cases = []
                 n = 0
                 for c in ligne:
@@ -33,7 +34,6 @@ class Terrain:
                     elif c == "E":
                         ligne_cases.append(Case.ENTREE)
                         self.entree = (n,y)
-                        print(self.entree)
                     else:
                         ligne_cases.append(Case.OBSTACLE)
                     n += 1
@@ -77,3 +77,6 @@ class Terrain:
                     print(" ", end="")
             print()
 
+
+def voisins(a: tuple[int, int], b: tuple[int, int]) -> bool:
+    return abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
